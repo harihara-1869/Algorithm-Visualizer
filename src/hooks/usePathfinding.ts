@@ -27,20 +27,18 @@ export function usePathfinding(
 
   const run = useCallback(() => {
     if (!graph || !startId || !endId) return;
-    if (!snapshots.length) {
-      const result = runAlgorithm(graph, startId, endId, algorithm);
-      setSnapshots(result.snapshots);
-      setCurrentIndex(0);
-      const last = result.snapshots[result.snapshots.length - 1];
-      setStats({
-        visited: last?.visitedCount ?? 0,
-        steps: result.snapshots.length,
-        pathLength: last?.pathLength ?? 0,
-        elapsedMs: result.elapsedMs
-      });
-    }
+    const result = runAlgorithm(graph, startId, endId, algorithm);
+    setSnapshots(result.snapshots);
+    setCurrentIndex(0);
+    const last = result.snapshots[result.snapshots.length - 1];
+    setStats({
+      visited: last?.visitedCount ?? 0,
+      steps: result.snapshots.length,
+      pathLength: last?.pathLength ?? 0,
+      elapsedMs: result.elapsedMs
+    });
     setIsRunning(true);
-  }, [algorithm, endId, graph, snapshots.length, startId]);
+  }, [algorithm, endId, graph, startId]);
 
   const jumpTo = useCallback((index: number) => {
     setIsRunning(false);
@@ -53,7 +51,7 @@ export function usePathfinding(
 
   useEffect(() => {
     if (!isRunning || !snapshots.length) return;
-    const intervalMs = Math.round(800 / speed ** 1.5);
+    const intervalMs = Math.round(1400 / speed ** 1.25);
     timerRef.current = window.setInterval(() => {
       setCurrentIndex((index) => {
         if (index >= snapshots.length - 1) {

@@ -48,10 +48,8 @@ function weightedSearch(
     closed.add(current.id);
 
     if (current.id === endId) {
-      const { pathNodes, pathEdges } = reconstructPath(cameFrom, startId, endId);
-      snapshots.push(
-        makeSnapshot(open, closed, pathNodes, openEdges, closedEdges, pathEdges, current.id, 'Path found', closed.size, graph)
-      );
+      const path = reconstructPath(cameFrom, startId, endId);
+      appendPathRevealSnapshots(graph, snapshots, open, closed, openEdges, closedEdges, current.id, closed.size, path.nodeIds, path.edgeIds);
       return snapshots;
     }
 
@@ -104,8 +102,8 @@ function bidirectionalSearch(graph: RoadGraph, startId: string, endId: string): 
     const open = new Set([...forwardOpen, ...backwardOpen]);
 
     if (meeting) {
-      const { pathNodes, pathEdges } = reconstructBidirectional(startId, endId, meeting, forwardParent, backwardParent);
-      snapshots.push(makeSnapshot(open, closed, pathNodes, openEdges, closedEdges, pathEdges, meeting, 'Path found', closed.size, graph));
+      const path = reconstructBidirectional(startId, endId, meeting, forwardParent, backwardParent);
+      appendPathRevealSnapshots(graph, snapshots, open, closed, openEdges, closedEdges, meeting, closed.size, path.nodeIds, path.edgeIds);
       return snapshots;
     }
 
@@ -181,18 +179,18 @@ function heuristic(graph: RoadGraph, fromId: string, toId: string): number {
 }
 
 function reconstructPath(cameFrom: Map<string, { parent: string; edgeId: string }>, startId: string, endId: string) {
-  const pathNodes = new Set<string>();
-  const pathEdges = new Set<string>();
+  const nodeIds: string[] = [];
+  const edgeIds: string[] = [];
   let current = endId;
-  pathNodes.add(current);
+  nodeIds.push(current);
   while (current !== startId) {
     const step = cameFrom.get(current);
     if (!step) break;
-    pathEdges.add(step.edgeId);
+    edgeIds.push(step.edgeId);
     current = step.parent;
-    pathNodes.add(current);
+    nodeIds.push(current);
   }
-  return { pathNodes: new Set([...pathNodes].reverse()), pathEdges };
+  return { nodeIds: nodeIds.reverse(), edgeIds: edgeIds.reverse() };
 }
 
 function reconstructBidirectional(
@@ -204,16 +202,50 @@ function reconstructBidirectional(
 ) {
   const forward = reconstructPath(forwardParent, startId, meeting);
   const backwardNodes: string[] = [];
-  const pathEdges = new Set(forward.pathEdges);
+  const backwardEdges: string[] = [];
   let current = meeting;
   while (current !== endId) {
     const step = backwardParent.get(current);
     if (!step) break;
-    pathEdges.add(step.edgeId);
+    backwardEdges.push(step.edgeId);
     current = step.parent;
     backwardNodes.push(current);
   }
-  return { pathNodes: new Set([...forward.pathNodes, ...backwardNodes]), pathEdges };
+  return { nodeIds: [...forward.nodeIds, ...backwardNodes], edgeIds: [...forward.edgeIds, ...backwardEdges] };
+}
+
+function appendPathRevealSnapshots(
+  graph: RoadGraph,
+  snapshots: AlgorithmSnapshot[],
+  open: Set<string>,
+  closed: Set<string>,
+  openEdges: Set<string>,
+  closedEdges: Set<string>,
+  activeNodeId: string | undefined,
+  visitedCount: number,
+  nodeIds: string[],
+  edgeIds: string[]
+) {
+  const visibleNodes = new Set<string>();
+  const visibleEdges = new Set<string>();
+  nodeIds.forEach((nodeId, index) => {
+    visibleNodes.add(nodeId);
+    if (index > 0 && edgeIds[index - 1]) visibleEdges.add(edgeIds[index - 1]);
+    snapshots.push(
+      makeSnapshot(
+        open,
+        closed,
+        visibleNodes,
+        openEdges,
+        closedEdges,
+        visibleEdges,
+        index === nodeIds.length - 1 ? activeNodeId : nodeId,
+        index === nodeIds.length - 1 ? 'Path found' : 'Revealing final path',
+        visitedCount,
+        graph
+      )
+    );
+  });
 }
 
 function intersection(a: Set<string>, b: Set<string>): string | null {

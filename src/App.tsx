@@ -50,7 +50,7 @@ export default function App() {
   const [startId, setStartId] = useState<string | null>(null);
   const [endId, setEndId] = useState<string | null>(null);
   const [algorithm, setAlgorithm] = useState<AlgorithmName>('astar');
-  const [speed, setSpeed] = useState(5);
+  const [speed, setSpeed] = useState(3);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState>({ open: false, message: '', severity: 'info' });
   const isMobile = useMediaQuery('(max-width: 767px)');
@@ -238,8 +238,8 @@ export default function App() {
           id: 'osrm-route',
           data: [{ path: osrm.coordinates }],
           getPath: (item: { path: [number, number][] }) => item.path,
-          getColor: [244, 114, 182, 230],
-          getWidth: 4,
+          getColor: [244, 114, 182, pathfinding.snapshots.length ? 95 : 155],
+          getWidth: 2,
           widthUnits: 'pixels'
         })
       );
@@ -262,6 +262,7 @@ export default function App() {
     pathfinding.currentIndex,
     pathfinding.derivedEdgeStates,
     pathfinding.derivedNodeStates,
+    pathfinding.snapshots.length,
     placement.hoverNodeId,
     placement.pulseNodeId,
     secondMarker,
