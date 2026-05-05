@@ -127,7 +127,7 @@ function compressDirectedGraph(graph: RoadGraph): RoadGraph {
     const uniqueNeighbors = new Set([...outEdges.map((edge) => edge.to), ...inEdges.map((edge) => edge.from)]);
     const roadNames = new Set([...outEdges, ...inEdges].map((edge) => edge.name ?? '').filter(Boolean));
 
-    if (outEdges.length !== 1 || inEdges.length !== 1 || uniqueNeighbors.size !== 2 || roadNames.size > 1) {
+    if (uniqueNeighbors.size !== 2 || roadNames.size > 1 || outEdges.length === 0 || inEdges.length === 0) {
       junctionIds.add(nodeId);
     }
   });
@@ -182,12 +182,13 @@ function followChain(
   const path: [number, number][] = [...firstEdge.path];
   const edgeIds = [firstEdge.id];
   let distance = firstEdge.distance;
+  let previous = firstEdge.from;
   let current = firstEdge.to;
   let name = firstEdge.name;
   visitedEdges.add(firstEdge.id);
 
   while (!junctionIds.has(current)) {
-    const nextEdges = (graph.adjacency.get(current) ?? []).filter((edge) => !visitedEdges.has(edge.id));
+    const nextEdges = (graph.adjacency.get(current) ?? []).filter((edge) => !visitedEdges.has(edge.id) && edge.to !== previous);
     if (nextEdges.length !== 1) break;
     const next = nextEdges[0];
     if ((next.name ?? '') !== (name ?? '')) break;
@@ -195,6 +196,7 @@ function followChain(
     edgeIds.push(next.id);
     distance += next.distance;
     path.push(...next.path.slice(1));
+    previous = current;
     current = next.to;
     name = next.name;
     if (current === firstEdge.from) break;
