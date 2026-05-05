@@ -30,6 +30,20 @@ export function nearestRoadNode(graph: RoadGraph, coordinate: Coordinate): RoadN
       bestDistance = distance;
     }
   });
+  graph.edges.forEach((edge) => {
+    edge.path.forEach(([lng, lat]) => {
+      const distance = haversineMeters(coordinate, { lat, lng });
+      if (distance < bestDistance) {
+        const from = graph.nodes.get(edge.from);
+        const to = graph.nodes.get(edge.to);
+        if (!from || !to) return;
+        const fromDistance = haversineMeters(coordinate, from);
+        const toDistance = haversineMeters(coordinate, to);
+        best = fromDistance <= toDistance ? from : to;
+        bestDistance = distance;
+      }
+    });
+  });
   return best;
 }
 

@@ -83,7 +83,7 @@ export function buildRoadGraph(elements: OverpassElement[], source: Coordinate, 
     }
   });
 
-  return { nodes: graphNodes, edges, adjacency, source, radiusMeters };
+  return compressDirectedGraph({ nodes: graphNodes, edges, adjacency, source, radiusMeters });
 }
 
 function addEdge(
@@ -110,4 +110,113 @@ function addEdge(
   const list = adjacency.get(from.id) ?? [];
   list.push(edge);
   adjacency.set(from.id, list);
+}
+
+function compressDirectedGraph(graph: RoadGraph): RoadGraph {
+  const reverseAdjacency = new Map<string, RoadEdge[]>();
+  graph.edges.forEach((edge) => {
+    const list = reverseAdjacency.get(edge.to) ?? [];
+    list.push(edge);
+    reverseAdjacency.set(edge.to, list);
+  });
+
+  const junctionIds = new Set<string>();
+  graph.nodes.forEach((_, nodeId) => {
+    const outEdges = graph.adjacency.get(nodeId) ?? [];
+    const inEdges = reverseAdjacency.get(nodeId) ?? [];
+    const uniqueNeighbors = new Set([...outEdges.map((edge) => edge.to), ...inEdges.map((edge) => edge.from)]);
+    const roadNames = new Set([...outEdges, ...inEdges].map((edge) => edge.name ?? '').filter(Boolean));
+
+    if (outEdges.length !== 1 || inEdges.length !== 1 || uniqueNeighbors.size !== 2 || roadNames.size > 1) {
+      junctionIds.add(nodeId);
+    }
+  });
+
+  const compressedNodes = new Map<string, RoadNode>();
+  const compressedEdges = new Map<string, RoadEdge>();
+  const compressedAdjacency = new Map<string, RoadEdge[]>();
+  const visitedEdges = new Set<string>();
+
+  junctionIds.forEach((nodeId) => {
+    const node = graph.nodes.get(nodeId);
+    if (node) compressedNodes.set(nodeId, node);
+  });
+
+  graph.edges.forEach((edge) => {
+    if (visitedEdges.has(edge.id) || !junctionIds.has(edge.from)) return;
+    const chain = followChain(graph, junctionIds, edge, visitedEdges);
+    const fromNode = graph.nodes.get(chain.from);
+    const toNode = graph.nodes.get(chain.to);
+    if (!fromNode || !toNode) return;
+    compressedNodes.set(chain.from, fromNode);
+    compressedNodes.set(chain.to, toNode);
+    addCompressedEdge(compressedEdges, compressedAdjacency, chain);
+  });
+
+  graph.edges.forEach((edge) => {
+    if (visitedEdges.has(edge.id)) return;
+    const chain = followChain(graph, junctionIds, edge, visitedEdges);
+    const fromNode = graph.nodes.get(chain.from);
+    const toNode = graph.nodes.get(chain.to);
+    if (!fromNode || !toNode) return;
+    compressedNodes.set(chain.from, fromNode);
+    compressedNodes.set(chain.to, toNode);
+    addCompressedEdge(compressedEdges, compressedAdjacency, chain);
+  });
+
+  return {
+    nodes: compressedNodes,
+    edges: compressedEdges,
+    adjacency: compressedAdjacency,
+    source: graph.source,
+    radiusMeters: graph.radiusMeters
+  };
+}
+
+function followChain(
+  graph: RoadGraph,
+  junctionIds: Set<string>,
+  firstEdge: RoadEdge,
+  visitedEdges: Set<string>
+): RoadEdge {
+  const path: [number, number][] = [...firstEdge.path];
+  const edgeIds = [firstEdge.id];
+  let distance = firstEdge.distance;
+  let current = firstEdge.to;
+  let name = firstEdge.name;
+  visitedEdges.add(firstEdge.id);
+
+  while (!junctionIds.has(current)) {
+    const nextEdges = (graph.adjacency.get(current) ?? []).filter((edge) => !visitedEdges.has(edge.id));
+    if (nextEdges.length !== 1) break;
+    const next = nextEdges[0];
+    if ((next.name ?? '') !== (name ?? '')) break;
+    visitedEdges.add(next.id);
+    edgeIds.push(next.id);
+    distance += next.distance;
+    path.push(...next.path.slice(1));
+    current = next.to;
+    name = next.name;
+    if (current === firstEdge.from) break;
+  }
+
+  return {
+    id: `c-${edgeIds.join('__')}`,
+    from: firstEdge.from,
+    to: current,
+    distance,
+    path,
+    name
+  };
+}
+
+function addCompressedEdge(
+  edges: Map<string, RoadEdge>,
+  adjacency: Map<string, RoadEdge[]>,
+  edge: RoadEdge
+) {
+  edges.set(edge.id, edge);
+  const list = adjacency.get(edge.from) ?? [];
+  list.push(edge);
+  adjacency.set(edge.from, list);
 }
