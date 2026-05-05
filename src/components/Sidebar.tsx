@@ -162,7 +162,7 @@ export function Sidebar(props: SidebarProps) {
 
         <Box>
           <Typography className="section-title">Animation Speed</Typography>
-          <Slider min={1} max={10} value={props.speed} marks step={1} onChange={(_, value) => props.setSpeed(value as number)} />
+          <Slider min={1} max={20} value={props.speed} marks={[{ value: 1 }, { value: 5 }, { value: 10 }, { value: 15 }, { value: 20 }]} step={1} onChange={(_, value) => props.setSpeed(value as number)} />
         </Box>
 
         <Box className="stats-grid">

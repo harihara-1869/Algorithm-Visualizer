@@ -50,7 +50,7 @@ export default function App() {
   const [startId, setStartId] = useState<string | null>(null);
   const [endId, setEndId] = useState<string | null>(null);
   const [algorithm, setAlgorithm] = useState<AlgorithmName>('astar');
-  const [speed, setSpeed] = useState(3);
+  const [speed, setSpeed] = useState(8);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState>({ open: false, message: '', severity: 'info' });
   const isMobile = useMediaQuery('(max-width: 767px)');

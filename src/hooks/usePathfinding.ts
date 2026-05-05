@@ -51,7 +51,7 @@ export function usePathfinding(
 
   useEffect(() => {
     if (!isRunning || !snapshots.length) return;
-    const intervalMs = Math.round(1400 / speed ** 1.25);
+    const intervalMs = Math.max(12, Math.round(900 / speed ** 1.45));
     timerRef.current = window.setInterval(() => {
       setCurrentIndex((index) => {
         if (index >= snapshots.length - 1) {
