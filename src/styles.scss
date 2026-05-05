@@ -1,9 +1,9 @@
 :root {
   color-scheme: dark;
-  --sidebar: #0f172a;
-  --panel: rgba(10, 15, 30, 0.9);
+  --sidebar: #08111f;
+  --panel: rgba(8, 17, 31, 0.94);
   --muted: rgba(226, 232, 240, 0.68);
-  --line: rgba(255, 255, 255, 0.09);
+  --line: rgba(125, 211, 252, 0.12);
   --scrubber-fill: #3b82f6;
 }
 
@@ -21,7 +21,7 @@ body,
 
 body {
   overflow: hidden;
-  background: #07111f;
+  background: #050b14;
 }
 
 .app-container {
@@ -34,8 +34,8 @@ body {
   width: 280px;
   flex-shrink: 0;
   background:
-    linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(7, 17, 31, 0.98)),
-    #0f172a;
+    linear-gradient(180deg, rgba(8, 17, 31, 0.99), rgba(5, 11, 20, 0.99)),
+    var(--sidebar);
   color: #e2e8f0;
   overflow-y: auto;
   padding: 16px;
@@ -47,7 +47,7 @@ body {
   flex: 1;
   position: relative;
   min-width: 0;
-  background: #d7e5e8;
+  background: #050b14;
 }
 
 .map-canvas {
@@ -132,9 +132,11 @@ body {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(10, 15, 30, 0.88);
+  background:
+    linear-gradient(180deg, rgba(8, 17, 31, 0.88), rgba(5, 11, 20, 0.96)),
+    var(--panel);
   padding: 10px 16px 12px;
-  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
   z-index: 5;
   backdrop-filter: blur(14px);
 }
@@ -270,7 +272,7 @@ body {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(8, 17, 31, 0.74);
 }
 
 .stats-grid {
@@ -284,7 +286,7 @@ body {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.68);
+  background: rgba(8, 17, 31, 0.72);
 }
 
 .stats-grid span {
@@ -334,11 +336,11 @@ body {
 }
 
 .swatch.path {
-  background: #22c55e;
+  background: #fb923c;
 }
 
 .swatch.osrm {
-  background: #f472b6;
+  background: #94a3b8;
 }
 
 .drawer-button {

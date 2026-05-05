@@ -19,9 +19,9 @@ const mapStyle: StyleSpecification = {
     osm: {
       type: 'raster',
       tiles: [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'
+        'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+        'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+        'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
       ],
       tileSize: 256,
       attribution: '© OpenStreetMap contributors © CARTO'
@@ -145,7 +145,12 @@ export default function App() {
           pickable: false,
           getPath: (edge) => edge.path,
           getColor: (edge) => edgeColor(pathfinding.derivedEdgeStates.get(edge.id)),
-          getWidth: (edge) => (pathfinding.derivedEdgeStates.get(edge.id) === 'path' ? 5 : 2),
+          getWidth: (edge) => {
+            const state = pathfinding.derivedEdgeStates.get(edge.id);
+            if (state === 'path') return 5;
+            if (state === 'open' || state === 'closed') return 3;
+            return 0;
+          },
           widthUnits: 'pixels',
           updateTriggers: {
             getColor: [pathfinding.derivedEdgeStates],
@@ -197,7 +202,7 @@ export default function App() {
       builtLayers.push(
         new ScatterplotLayer<RoadNode>({
           id: 'road-nodes',
-          data: [...graph.nodes.values()],
+          data: [...graph.nodes.values()].filter((node) => nodeState(node.id) !== 'default'),
           pickable: true,
           radiusUnits: 'pixels',
           getPosition: (node) => [node.lng, node.lat],
@@ -238,7 +243,7 @@ export default function App() {
           id: 'osrm-route',
           data: [{ path: osrm.coordinates }],
           getPath: (item: { path: [number, number][] }) => item.path,
-          getColor: [244, 114, 182, pathfinding.snapshots.length ? 95 : 155],
+          getColor: [148, 163, 184, pathfinding.snapshots.length ? 70 : 120],
           getWidth: 2,
           widthUnits: 'pixels'
         })
@@ -359,16 +364,16 @@ export default function App() {
 }
 
 function edgeColor(state?: EdgeDisplayState): [number, number, number, number] {
-  if (state === 'path') return [34, 197, 94, 245];
-  if (state === 'open') return [56, 189, 248, 170];
-  if (state === 'closed') return [148, 163, 184, 145];
-  return [71, 85, 105, 120];
+  if (state === 'path') return [251, 146, 60, 255];
+  if (state === 'open') return [56, 189, 248, 210];
+  if (state === 'closed') return [37, 99, 235, 185];
+  return [0, 0, 0, 0];
 }
 
 function nodeColor(state: NodeDisplayState): [number, number, number, number] {
   if (state === 'start') return [59, 130, 246, 250];
   if (state === 'end') return [239, 68, 68, 250];
-  if (state === 'path') return [34, 197, 94, 245];
+  if (state === 'path') return [251, 146, 60, 245];
   if (state === 'active') return [250, 204, 21, 245];
   if (state === 'preview') return [255, 255, 255, 245];
   if (state === 'open') return [56, 189, 248, 210];
